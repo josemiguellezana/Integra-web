@@ -1,0 +1,23 @@
+# Sistema operativo
+.DS_Store
+Thumbs.db
+Desktop.ini
+
+# Editores y archivos temporales
+.vscode/
+.idea/
+*.swp
+*~
+*.bak
+*.log
+
+# Configuración local
+.env
+.env.*
+!.env.example
+
+# Herramientas de desarrollo y pruebas
+node_modules/
+coverage/
+playwright-report/
+test-results/

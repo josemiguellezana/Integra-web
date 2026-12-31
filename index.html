@@ -1,0 +1,626 @@
+<!doctype html>
+<html lang="es">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Integración numérica. Método de Simpson.</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#f5f7fb;color:#142340;font:15px "Segoe UI",sans-serif}
+header{background:white;border-bottom:1px solid #dfe5ef}
+nav,main{width:min(1150px,93%);margin:auto}
+nav,.row,.brand,button,.legend{display:flex;align-items:center;gap:10px}
+nav,.row{justify-content:space-between}
+nav{height:70px}
+.brand{font-size:23px;font-weight:700;letter-spacing:-.7px}
+.version{font-size:13px;font-weight:600;letter-spacing:0;padding:3px 7px;border-radius:6px;color:#164fc7;background:#eaf1ff}
+.logo{background:#215de6;border-radius:10px;color:white;font:italic 29px Georgia;width:36px;text-align:center;line-height:36px}
+main{padding:36px 0}
+h1{font-size:clamp(28px,4vw,36px);letter-spacing:-1.3px;margin:0 0 7px}
+p{color:#576781;line-height:1.55;margin:0}
+.layout{display:grid;grid-template-columns:345px minmax(0,1fr);gap:22px;margin-top:27px}
+form,article,dialog{background:white;border:1px solid #dde4ee;border-radius:17px;padding:25px;box-shadow:0 4px 14px #16275405;min-width:0}
+h2{font-size:19px;letter-spacing:-.4px;margin:0}
+button,select,input{font:inherit;color:inherit;background:white;border:1px solid #ced8e7;border-radius:9px;padding:10px 12px;min-width:0}
+button,select{cursor:pointer;font-size:14px;font-weight:600}
+button:hover,select:hover{background:#eff5ff}
+:focus-visible{outline:3px solid #92baff;outline-offset:1px}
+label{display:block;font-weight:600;font-size:14px;margin-top:22px}
+input{width:100%;height:46px;font-size:17px;margin-top:8px;font-weight:400}
+.pair{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+small{display:block;color:#63728b;margin-top:7px}
+select{width:100%;margin-top:19px;color:#2459bc;border-color:#dbe5f6}
+.primary{justify-content:center;background:#215de6;color:white;width:100%;border:0;font-size:16px;padding:14px;margin-top:23px}
+.primary:hover{background:#164cc9}
+.plain{border:0;color:#51627c;padding:7px}
+svg.icon{width:19px;height:19px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+article{display:flex;flex-direction:column;gap:15px}
+.legend{font-size:13px;color:#52637d;gap:15px;flex-wrap:wrap}
+.legend span:before{content:"";display:inline-block;width:19px;height:3px;background:#1455ed;vertical-align:middle;margin-right:6px;border-radius:2px}
+.legend span+span:before{height:11px;background:#9fc6ff;width:14px}
+.legend span:last-child:before{background:#ff9999}
+article>.row{flex-wrap:wrap}
+#graph{touch-action:pan-y;cursor:crosshair;user-select:none}
+#plot{min-height:320px}
+#probe{padding:13px 15px;background:#f6f8fc;border-radius:12px;font-size:14px}
+#probe .row{flex-wrap:wrap}
+#probe label{margin:0;display:flex;align-items:center;gap:7px}
+#probe input{width:98px;height:34px;margin:0;padding:5px;font-size:14px}
+#probe input[type=range]{width:100%;height:22px;padding:0;cursor:pointer;accent-color:#2055cc;margin-top:6px}
+#probe output{font-weight:600;color:#183e84;overflow-wrap:anywhere}
+#regions{margin-top:16px}
+#regions p{font-size:14px;margin:5px 0}
+#regions select{margin-top:6px}
+#plot{flex:1;min-height:290px;position:relative}
+#graph{position:absolute;width:100%;height:100%;overflow:hidden}
+#result{background:#edf4ff;border:1px solid #d5e5ff;border-radius:12px;padding:16px 21px;flex-wrap:wrap;gap:12px;color:#244474;font-size:14px}
+strong{display:block;color:#154fd1;font-size:31px;letter-spacing:-.7px;margin-top:3px;overflow-wrap:anywhere}
+#signed{font-size:20px;color:#233c67}
+#error{color:#ac2038;font-size:14px;margin-top:10px}
+dialog{width:min(460px,94%);color:inherit}
+dialog::backdrop{background:#10234466}
+dialog p{margin-top:15px}
+code{color:#184ebf}
+@media(max-width:850px){.layout{grid-template-columns:1fr}main{max-width:680px;padding-top:22px}form,article{padding:18px}article>.row{flex-wrap:wrap}#plot{min-height:270px}}
+#unitsInfo{color:#184ebf;font-weight:600;font-size:14px;overflow-wrap:anywhere}
+#unitsInfo:empty{display:none}
+#result>div{min-width:0}
+.units input{font-size:15px}
+@media(min-width:851px){main{padding-top:23px}.layout{margin-top:19px}label{margin-top:14px}input{height:41px;margin-top:6px}.primary,select{margin-top:15px}}
+#steps{margin-top:22px;border:1px solid #dde4ee;border-radius:17px;background:white;padding:clamp(16px,3vw,28px);scroll-margin-top:15px}
+#steps h3{font-size:16px;margin:24px 0 7px}
+#steps p{overflow-wrap:anywhere}
+#steps .math{color:#183e84;background:#f2f6ff;padding:11px 15px;border-radius:8px;margin-top:10px;font-size:16px;font-variant-numeric:tabular-nums}
+.tablebox{overflow:auto;border:1px solid #dde4ee;border-radius:10px;margin:14px 0}
+table{width:100%;border-collapse:collapse;text-align:right;font-size:14px;font-variant-numeric:tabular-nums;white-space:nowrap}
+td,th{padding:10px 15px}
+th{background:#edf4ff;color:#244474}
+tbody tr:nth-child(even){background:#f8faff}
+td:nth-child(4){color:#154fd1;font-weight:600}
+#steps .row{flex-wrap:wrap}
+button:disabled{opacity:.45;cursor:default}
+a{color:#184ebf;font-size:14px;text-underline-offset:3px}
+</style>
+<header><nav><div class="brand"><span class="logo">∫</span>Integra<span class="version">1.1</span></div>
+<button class="plain" onclick="document.querySelector('dialog').showModal()"><svg class="icon" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M9 9a3 3 0 1 1 4 3q-1 .4-1 2M12 17v.1"/></svg>Guía de uso</button></nav></header>
+<main>
+<h1>Integración numérica. Método de Simpson.</h1>
+<div class="layout">
+<form novalidate>
+<div class="row"><h2>Parámetros</h2><button class="plain" type="reset" title="Restablecer valores iniciales" aria-label="Restablecer valores iniciales"><svg class="icon" viewBox="0 0 24 24"><path d="M3 4v6h6M3 10a9 9 0 1 1 1 7"/></svg></button></div>
+<label>Función f(x)<input id="fx" value="2 + sen(x)" maxlength="180" spellcheck="false"></label>
+<div class="pair">
+<label>Límite inferior (a)<input id="a" value="0" maxlength="60"></label>
+<label>Límite superior (b)<input id="b" value="5" maxlength="60"></label>
+</div>
+<div class="pair units">
+<label>Abscisa (x)<input id="ux" list="units" placeholder="Ej. m" maxlength="24" aria-label="Unidad de la abscisa (x)"></label>
+<label>Ordenada (y)<input id="uy" list="units" placeholder="Ej. N" maxlength="24" aria-label="Unidad de la ordenada (y)"></label>
+</div>
+<datalist id="units"></datalist>
+<small>Unidades opcionales. Usa símbolos o nombres.</small>
+<label>Subintervalos por recinto (n)<input type="number" id="n" value="100" step="2" min="2" max="100000"></label>
+<small>Número par entre 2 y 100 000.</small>
+<button class="primary"><svg class="icon" viewBox="0 0 24 24"><rect x="4" y="2" width="16" height="20" rx="3"/><path d="M8 7h8M8 12h.2M12 12h.2M16 12h.2M8 17h.2M12 17h.2M16 17h.2"/></svg>Calcular área</button>
+<div id="error" role="alert"></div>
+<select id="examples" aria-label="Cargar ejemplo"><option value="">Cargar ejemplo…</option><option>2 + sen(x)</option><option>x^2</option><option>sen(x)</option><option>exp(-x^2)</option><option>4 - x^2</option></select>
+</form>
+<article>
+<div class="row"><h2>Gráfica de la función</h2><div class="legend"><span>f(x)</span><span>Positivo</span><span>Negativo</span></div></div>
+<p id="unitsInfo" aria-live="polite"></p>
+<div id="plot"><svg id="graph" role="img"></svg></div>
+<div class="row" id="result" aria-live="polite">
+<div>Área total<strong id="area"></strong><small id="unitName"></small></div>
+<div>Integral con signo<strong id="signed"></strong></div>
+</div>
+<div id="probe" hidden>
+<div class="row"><label>x = <input id="position" aria-label="Abscisa seleccionada" maxlength="40"><span id="positionUnit"></span></label><span id="ordinate"></span><output id="partial"></output></div>
+<input type="range" min="0" max="10000" step="1" id="slider" aria-label="Mover el punto de integración">
+<small id="hint">Pulsa o arrastra sobre la gráfica para ver la integral con signo desde a hasta x.</small>
+</div>
+<a id="jump" href="#steps">Ver cálculo paso a paso y tabla ↓</a>
+</article>
+</div>
+<section id="steps" hidden>
+<h2>Cálculo paso a paso · Método de Simpson 1/3 compuesto</h2>
+<div id="regions" hidden>
+<p>Se aplica Simpson en cada recinto. El área total suma sus áreas y la integral con signo resta las de los recintos rojos.</p>
+<p id="breakdown"></p>
+<label>Recinto para el cálculo paso a paso<select id="region"></select></label>
+</div>
+<h3>1. Calcular el ancho de cada subintervalo</h3>
+<p id="params"></p>
+<p class="math" id="widthFormula"></p>
+<h3>2. Evaluar la función y asignar los coeficientes</h3>
+<p>Cada punto se obtiene con xᵢ = a + i · h. Los dos extremos llevan coeficiente 1. En los puntos interiores, los índices impares llevan 4 y los pares llevan 2.</p>
+<div class="tablebox" tabindex="0">
+<table aria-label="Valores y coeficientes de Simpson">
+<thead><tr><th>i</th><th>xᵢ</th><th>f(xᵢ)</th><th>Coeficiente cᵢ</th><th>cᵢ · f(xᵢ)</th><th>cᵢ · |f(xᵢ)|</th></tr></thead>
+<tbody id="nodes"></tbody></table>
+</div>
+<div class="row"><p id="range" aria-live="polite"></p>
+<div class="row"><button id="first" aria-label="Primera página">«</button><button id="prev">Anterior</button><button id="next">Siguiente</button><button id="last" aria-label="Última página">»</button></div></div>
+<h3>3. Sumar los valores ponderados</h3>
+<p>Para el área se usa g(x) = |f(x)|. Para la integral con signo se usa g(x) = f(x). Las sumas incluyen todas las filas de la tabla.</p>
+<p class="math">S(g) = g(a) + 4 · Σ<sub>i impar</sub> g(xᵢ) + 2 · Σ<sub>i par interior</sub> g(xᵢ) + g(b)</p>
+<p class="math" id="sumArea"></p>
+<p class="math" id="sumSigned"></p>
+<h3>4. Multiplicar cada suma por h/3</h3>
+<p class="math" id="finalArea"></p>
+<p class="math" id="finalSigned"></p>
+<small>Los valores se redondean solo para mostrarlos. El cálculo utiliza la precisión completa de los datos.</small>
+</section>
+</main>
+<dialog><div class="row"><h2>Guía de uso</h2><button onclick="this.closest('dialog').close()">Cerrar</button></div>
+<p>Escribe las unidades de ambos ejes, por ejemplo, metros y newtons. Para trabajo mecánico, m · N equivale a J (julios). Si no se reconoce el producto, se conservan las unidades escritas. Usa 1 para una magnitud sin dimensión y deja ambos campos vacíos para usar u².</p>
+<p>Escribe una función continua en el intervalo. Puedes usar <code>+ − * / ^</code>, paréntesis, <code>pi</code>, <code>e</code> y decimales con punto o coma. Por ejemplo, <code>2x^2 + 3x - 1</code>.</p>
+<p>Funciones disponibles en radianes para los ángulos: <code>sen, sin, cos, tan, sqrt, abs, exp, ln, log</code>. Usa <code>ln</code> para el logaritmo natural y <code>log</code> para base 10. Los límites admiten expresiones como <code>pi/2</code>.</p>
+<p>El azul indica valores positivos y el rojo, negativos. Cada etiqueta indica el área geométrica del recinto. La integral con signo resta las áreas rojas. Los cortes se buscan numéricamente y se aplican n subintervalos por recinto.</p>
+<p>Pulsa en la gráfica, arrastra el punto, usa el deslizador o escribe una abscisa y pulsa Intro. La integral acumulada comienza en el límite inferior. Para consultar la tabla de cada recinto, elígelo en el desarrollo paso a paso.</p>
+<p>Simpson aproxima la curva por parábolas en pares de subintervalos. Duplica n y compara resultados para comprobar la estabilidad. Evita discontinuidades y polos, que pueden pasar inadvertidos entre muestras.</p></dialog>
+<script>
+"use strict";
+const $=id=>document.getElementById(id);
+function fail(message){throw new Error(message)}
+// Analizador de expresiones matemáticas, sin ejecutar código introducido.
+function parse(source,variable=true){
+ const tokens=source.toLowerCase().replaceAll("−","-").replaceAll(",",".").replaceAll("π","pi")
+   .match(/(?:\d+\.?\d*|\.\d+)(?:e[+-]?\d+)?|[a-z]+|\S/g)||[];
+ const funcs={sen:Math.sin,sin:Math.sin,cos:Math.cos,tan:v=>Math.abs(Math.cos(v))<1e-14?NaN:Math.tan(v),
+   sqrt:Math.sqrt,abs:Math.abs,ln:Math.log,log:Math.log10,exp:Math.exp};
+ let i=0;
+ function group(){
+   if(tokens[i++]!=="(")fail("Falta abrir un paréntesis.");
+   const f=sum();
+   if(tokens[i++]!==")")fail("Falta cerrar un paréntesis.");
+   return f;
+ }
+ function atom(){
+   if(tokens[i]==="(")return group();
+   const t=tokens[i++];
+   if(t==="x"&&variable)return x=>x;
+   if(t==="pi")return ()=>Math.PI;
+   if(t==="e")return ()=>Math.E;
+   if(Object.hasOwn(funcs,t)){const f=group();return x=>funcs[t](f(x))}
+   const v=Number(t);
+   if(!Number.isFinite(v))fail("Revisa la expresión. Consulta la guía de uso.");
+   return ()=>v;
+ }
+ function power(){
+   if(tokens[i]==="-"||tokens[i]==="+"){
+     const sign=tokens[i++]==="-"?-1:1,f=power();return x=>sign*f(x);
+   }
+   const f=atom();
+   if(tokens[i]!=="^")return f;
+   i++;const g=power();return x=>f(x)**g(x);
+ }
+ function product(){
+   let f=power();
+   while(i<tokens.length){
+     const t=tokens[i];
+     if(t==="*"||t==="/")i++;
+     else if(!/^[a-z(]/.test(t))break;
+     const left=f,right=power();
+     f=t==="/"?x=>left(x)/right(x):x=>left(x)*right(x);
+   }
+   return f;
+ }
+ function sum(){
+   let f=product();
+   while(tokens[i]==="+"||tokens[i]==="-"){
+     const sign=tokens[i++]==="+"?1:-1,left=f,right=product();
+     f=x=>left(x)+sign*right(x);
+   }
+   return f;
+ }
+ const f=sum();
+ if(i!==tokens.length)fail("Revisa los operadores y los paréntesis.");
+ return f;
+}
+function integrate(f,a,b,n){
+ const h=(b-a)/n;
+ if(!(b>a&&Number.isFinite(b-a)))fail("El límite superior debe ser mayor que el inferior y ambos deben ser finitos.");
+ if(!Number.isInteger(n)||n<2||n>100000||n%2)fail("Elige un número par entre 2 y 100 000.");
+ if(a+h===a||b-h===b)fail("Intervalo demasiado pequeño para esta precisión.");
+ function sample(x){
+   const y=f(x);
+   if(!Number.isFinite(y))fail("La función no está definida en x = "+format(x)+". Revisa el intervalo.");
+   return y;
+ }
+ const points=Array.from({length:1201},(_,i)=>sample(i===1200?b:a+(b-a)*(i/1200)));
+ const cuts=[a];
+ let previous=a,sign=0;
+ // Refina cada cambio de signo y descarta ceros de los extremos debidos al redondeo.
+ const count=Math.max(4800,n);
+ for(let i=0;i<=count;i++){
+   const x=i===count?b:a+(b-a)*(i/count),s=Math.sign(sample(x));
+   if(!s)continue;
+   if(sign&&s!==sign){
+     let lo=previous,hi=x;
+     for(let j=0;j<60;j++){
+       const mid=lo+(hi-lo)/2;
+       if(mid===lo||mid===hi)break;
+       const side=Math.sign(sample(mid));
+       if(!side){lo=hi=mid;break}
+       if(side===sign)lo=mid;else hi=mid;
+     }
+     const root=lo<=0&&hi>=0&&sample(0)===0?0:lo+(hi-lo)/2;
+     const tol=16*Number.EPSILON*Math.max(Math.abs(a),Math.abs(b),b-a);
+     if(root-cuts.at(-1)>tol&&b-root>tol)cuts.push(root);
+   }
+   previous=x;sign=s;
+ }
+ cuts.push(b);
+ if((cuts.length-1)*n>3000000)fail("Hay muchos recintos. Reduce n o acorta el intervalo.");
+ let total=0,area=0;
+ const parts=[];
+ for(let i=1;i<cuts.length;i++){
+   const part=simpson(sample,cuts[i-1],cuts[i],n);
+   part.before=total;
+   total+=part.total;
+   area+=part.area;
+   parts.push(part);
+ }
+ if(!Number.isFinite(area))fail("El resultado excede el rango numérico.");
+ if(Math.abs(total)<8*Number.EPSILON*area)total=0;
+ return {a,b,n,f,points,area,total,parts,index:0,x:b};
+}
+function simpson(sample,a,b,n){
+ const h=(b-a)/n;
+ let total=0,area=0;
+ const sums=[0,0,0,0],absolute=[0,0,0,0];
+ for(let i=0;i<=n;i++){
+   const x=i===n?b:a+i*h,y=sample(x);
+   const weight=(i===0||i===n)?1:i%2?4:2;
+   const group=i===0?0:i===n?3:i%2?1:2;
+   sums[group]+=y;
+   absolute[group]+=Math.abs(y);
+   total+=weight*y;
+   area+=weight*Math.abs(y);
+ }
+ if(!Number.isFinite(area*h/3))fail("El resultado excede el rango numérico.");
+ // Suprime residuos de redondeo por cancelación de áreas opuestas.
+ if(Math.abs(total)<8*Number.EPSILON*area)total=0;
+ return {a,b,area:area*h/3,total:total*h/3,sums,absolute,h,n,weighted:total,weightedArea:area};
+}
+function format(v,d=6){
+ if(Math.abs(v)>=1e7||v!==0&&Math.abs(v)<10**(-d))return v.toExponential(4).replace(".",",");
+ return v.toLocaleString("es-ES",{maximumFractionDigits:d});
+}
+let current;
+const pageSize=10;
+let page=0;
+const detail=v=>format(v,10);
+// Símbolo, nombre, símbolo de referencia y factor de conversión.
+const catalog=[
+ ["m","metros"],["N","newtons"],["s","segundos"],["kg","kilogramos"],
+ ["cm","centímetros","m",.01],["mm","milímetros","m",.001],["km","kilómetros","m",1000],
+ ["kN","kilonewtons","N",1000],["min","minutos","s",60],["h","horas","s",3600],
+ ["g","gramos","kg",.001],["m²","metros cuadrados"],["m³","metros cúbicos"],
+ ["m/s","metros por segundo"],["m/s²","metros por segundo cuadrado"],
+ ["N/m","newtons por metro"],["kg/m³","kilogramos por metro cúbico"],
+ ["J","julios"],["W","vatios"],["kW","kilovatios","W",1000],["Pa","pascales"],
+ ["kPa","kilopascales","Pa",1000],["A","amperios"],["mA","miliamperios","A",.001],
+ ["V","voltios"],["C","culombios"],["Ω","ohmios"],["F","faradios"],
+ ["S","siemens"],["Wb","webers"],["T","teslas"],["H","henrios"],["Hz","hercios"],
+ ["L","litros","m³",.001],["1","adimensional"]
+];
+const aliases=new Map();
+const normalizeName=s=>s.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"");
+for(const [symbol,name,base=symbol,factor=1] of catalog){
+ const entry={symbol,name,base,factor};
+ const option=document.createElement("option");
+ option.value=symbol;option.label=name;$("units").append(option);
+ aliases.set(symbol,entry);
+ aliases.set(normalizeName(name),entry);
+ aliases.set(normalizeName(name.replace(/es$|s$/,"")),entry);
+}
+for(const [key,value] of Object.entries({newtones:"N",newton:"N",joule:"J",joules:"J",watt:"W",watts:"W",metro:"m",pascal:"Pa",segundo:"s",metrocuadrado:"m²",metrocubico:"m³",m2:"m²",m3:"m³","m/s2":"m/s²",n:"N"}))aliases.set(key,aliases.get(value));
+function unit(raw){
+ const symbol=raw.trim().replaceAll("^2","²").replaceAll("^3","³");
+ return aliases.get(symbol)||aliases.get(normalizeName(symbol).replace(/\s/g,""))||aliases.get(normalizeName(symbol))||{symbol,base:null,factor:1};
+}
+const products=[
+ ["N","m","J"],["W","s","J"],["V","C","J"],["Pa","m³","J"],
+ ["A","s","C"],["A","V","W"],["N","m/s","W"],["Pa","m²","N"],
+ ["kg","m/s²","N"],["N/m","m","N"],["kg/m³","m³","kg"],
+ ["m/s","s","m"],["m/s²","s","m/s"],["m","m²","m³"],
+ ["Ω","A","V"],["S","V","A"],["F","V","C"],["T","m²","Wb"],
+ ["V","s","Wb"],["H","A","Wb"],["Hz","s","1"]
+];
+function productUnits(x,y){
+ const a=unit(x),b=unit(y);
+ const wrap=s=>/[\/·*^²³\s]/.test(s)?"("+s+")":s;
+ const raw=[a.symbol,b.symbol].filter(s=>s&&s!=="1").map(wrap).join(" · ");
+ let symbol=raw||(!a.symbol&&!b.symbol?"u²":"1"),factor=1;
+ const pair=products.find(([u,v])=>(u===a.base&&v===b.base)||(v===a.base&&u===b.base));
+ if(pair){symbol=pair[2];factor=a.factor*b.factor}
+ else if(a.symbol&&a.symbol===b.symbol&&a.symbol!=="1")symbol=wrap(a.symbol)+"²";
+ else if(a.base==="m"&&b.base==="m"){symbol="m²";factor=a.factor*b.factor}
+ const name=aliases.get(symbol)?.name;
+ const suffix=symbol==="1"?"":" "+symbol;
+ const conversion=raw&&raw!==symbol?raw+" = "+(factor===1?"":detail(factor)+" ")+symbol:symbol;
+ return {x:a.symbol,y:b.symbol,raw,factor,suffix,name,description:conversion};
+}
+function applyUnits(){
+ const u=productUnits($("ux").value,$("uy").value);
+ const suffix=s=>s?" ["+s+"]":"";
+ $("unitsInfo").textContent=u.x||u.y?"Unidad del área · "+u.description:"";
+ const headers=document.querySelectorAll("thead th");
+ for(const [i,title] of ["i","xᵢ","f(xᵢ)","Coeficiente cᵢ","cᵢ · f(xᵢ)","cᵢ · |f(xᵢ)|"].entries()){
+   headers[i].textContent=title+suffix(i===1?u.x:[2,4,5].includes(i)?u.y:"");
+ }
+ if(!current)return;
+ const result=v=>format(v*u.factor)+u.suffix;
+ $("area").textContent=result(current.area);
+ $("unitName").textContent=u.name||"";
+ $("signed").textContent=result(current.total);
+ current.units=u;
+ const part=current.parts[current.index];
+ $("regions").hidden=current.parts.length===1;
+ $("region").replaceChildren();
+ current.parts.forEach((p,i)=>{
+   $("region").add(new Option((i+1)+" · ["+format(p.a)+"; "+format(p.b)+"] · "+(p.total<0?"Rojo":"Azul")+" · "+result(p.area),i));
+ });
+ $("region").selectedIndex=current.index;
+ $("breakdown").textContent="Área total ≈ "+(current.parts.length<=12?current.parts.map(p=>format(p.area*u.factor)).join(" + ")+" ≈ ":"")+result(current.area);
+ $("widthFormula").textContent=current.widthText+suffix(u.x);
+ const equation=(sum,v)=>" ≈ ("+detail(part.h)+" / 3) · "+(sum<0?"("+detail(sum)+")":detail(sum))+
+   (u.factor!==1?" ≈ "+detail(v)+" "+u.raw:"")+" ≈ "+result(v);
+ $("finalArea").textContent="Área del recinto"+equation(part.weightedArea,part.area);
+ $("finalSigned").textContent="Integral con signo del recinto"+equation(part.weighted,part.total);
+ draw();
+}
+function showPage(index){
+ if(!current)return;
+ const {a,b,h,n}=current.parts[current.index],last=Math.floor(n/pageSize);
+ page=Math.max(0,Math.min(index,last));
+ const start=page*pageSize,end=Math.min(start+pageSize,n+1);
+ $("nodes").replaceChildren();
+ for(let i=start;i<end;i++){
+   const x=i===n?b:a+i*h,y=current.f(x),weight=i===0||i===n?1:i%2?4:2,tr=$("nodes").insertRow();
+   for(const v of [i,x,y,weight,weight*y,weight*Math.abs(y)])tr.insertCell().textContent=detail(v);
+ }
+ $("range").textContent="Filas "+(start+1)+"–"+end+" de "+(n+1);
+ $("first").disabled=$("prev").disabled=page===0;
+ $("last").disabled=$("next").disabled=page===last;
+}
+$("first").onclick=()=>showPage(0);
+$("prev").onclick=()=>showPage(page-1);
+$("next").onclick=()=>showPage(page+1);
+$("last").onclick=()=>showPage(Infinity);
+$("region").onchange=()=>{
+ current.index=$("region").selectedIndex;
+ explain(current.expr);
+};
+function explain(expr){
+ current.expr=expr;
+ const {a,b,h,n,absolute,sums,weighted,weightedArea}=current.parts[current.index];
+ $("params").textContent="f(x) = "+expr+"   ·   Intervalo ["+detail(a)+"; "+detail(b)+"]   ·   n = "+n;
+ const term=v=>v<0?"("+detail(v)+")":detail(v);
+ current.widthText="h = (b − a) / n = ("+detail(b)+" − "+term(a)+") / "+n+" ≈ "+detail(h);
+ const expand=([first,odd,even,last],sum)=>term(first)+" + 4 · "+term(odd)+" + 2 · "+term(even)+" + "+term(last)+" ≈ "+detail(sum);
+ $("sumArea").textContent="S(|f|) ≈ "+expand(absolute,weightedArea);
+ $("sumSigned").textContent="S(f) ≈ "+expand(sums,weighted);
+ applyUnits();
+ showPage(0);
+ $("steps").hidden=$("jump").hidden=false;
+}
+function draw(){
+ const svg=$("graph"),w=svg.clientWidth,H=svg.clientHeight;
+ if(!current||!w)return;
+ const {a,b,f,points}=current,range=b-a;
+ let min=Math.min(0,...points),max=Math.max(0,...points);
+ if(max===min){min=-1;max=1}
+ const span=max-min;
+ const left=w<420?54:69,right=w-15,top=14,bottom=H-55;
+ const X=t=>left+(right-left)*(t+.16)/1.32;
+ const Y=v=>top+(bottom-top)*(.14+(max-v)/span)/1.28;
+ const base=Y(0),axis=X(-a/range);
+ let html='<defs><linearGradient id="blue" x2="0" y2="1"><stop stop-color="#418bff" stop-opacity=".63"/><stop offset="1" stop-color="#77baff" stop-opacity=".38"/></linearGradient><clipPath id="frame"><rect x="'+left+'" y="'+top+'" width="'+(right-left)+'" height="'+(bottom-top)+'"/></clipPath></defs>';
+ function line(x,y,u,v,c="#e4eaf3",dash=""){
+   html+='<line x1="'+x+'" y1="'+y+'" x2="'+u+'" y2="'+v+'" stroke="'+c+'" stroke-dasharray="'+dash+'"/>';
+ }
+ function label(x,y,s,anchor="middle",color="#60718b"){
+   html+='<text x="'+x+'" y="'+y+'" text-anchor="'+anchor+'" font-size="12" fill="'+color+'">'+s+'</text>';
+ }
+ function ticks(lo,hi,count,fn){
+   const raw=(hi-lo)/count,unit=10**Math.floor(Math.log10(raw));
+   const step=unit*[1,2,2.5,5,10].find(k=>k*unit>=raw);
+   for(let j=0;j<40;j++){
+     const v=(Math.ceil(lo/step)+j)*step;
+     if(v>hi)break;
+     fn(v);
+   }
+ }
+ ticks(min-.13*span,max+.13*span,7,v=>{
+   line(left,Y(v),right,Y(v));label(left-9,Y(v)+4,format(v),"end");
+ });
+ ticks(a-.16*range,b+.16*range,(right-left)/49,v=>{
+   const x=X((v-a)/range);line(x,top,x,bottom);
+   if(Math.min(Math.abs(x-X(0)),Math.abs(x-X(1)))>40)label(x,bottom+21,format(v));
+ });
+ line(left,base,right,base,"#73839d");
+ if(axis>=left&&axis<=right)line(axis,top,axis,bottom,"#73839d");
+ html+='<g clip-path="url(#frame)">';
+ const at=x=>X((x-a)/range);
+ for(const p of current.parts){
+   const first=Math.ceil((p.a-a)/range*1200),last=Math.floor((p.b-a)/range*1200);
+   const segment=points.slice(first,last+1).map((y,i)=>X((first+i)/1200).toFixed(2)+","+Y(y).toFixed(2)).join(" ");
+   html+='<polygon points="'+at(p.a)+','+base+' '+segment+' '+at(p.b)+','+base+'" fill="'+(p.total<0?"#ff9999":"url(#blue)")+'" fill-opacity=".85"/>';
+ }
+ let curve="";
+ for(let i=-192;i<=1392;i++){
+   const y=i<0||i>1200?f(a+range*(i/1200)):points[i];
+   if(Number.isFinite(y))curve+=(curve.endsWith(" ")||!curve?"M":"L")+X(i/1200).toFixed(2)+","+Y(y).toFixed(2);
+   else curve+=" ";
+ }
+ html+='<path d="'+curve+'" stroke="#1357e8" fill="none" stroke-width="3" stroke-linejoin="round"/></g>';
+ for(const t of [0,1]){
+   const x=X(t),y=Y(points[t*1200]);
+   line(x,base,x,y,"#1558de","5 4");
+   html+='<circle cx="'+x+'" cy="'+y+'" r="4.5" stroke="white" stroke-width="2" fill="#1558de"/>';
+   label(x,bottom+21,(t?"b = ":"a = ")+format(t?b:a),"middle","#134fce");
+ }
+ svg.innerHTML=html;
+ const units=productUnits($("ux").value,$("uy").value);
+ const axisTitle=(name,symbol)=>name+(symbol?" ["+symbol+"]":"");
+ const xTitle=axisTitle("x",units.x),yTitle=axisTitle("f(x)",units.y);
+ const amount=$("area").textContent;
+ svg.setAttribute("aria-label",current.description+". Ejes "+xTitle+" y "+yTitle+". Área total "+amount);
+ // Las unidades pueden contener texto libre. Se insertan como texto SVG.
+ function caption(text,x,y,size,limit,angle=0){
+   const el=document.createElementNS(svg.namespaceURI,"text");
+   el.textContent=text;
+   el.setAttribute("transform","translate("+x+" "+y+") rotate("+angle+")");
+   el.setAttribute("text-anchor","middle");
+   el.setAttribute("dy",".34em");
+   el.setAttribute("font-size",size);
+   el.setAttribute("font-weight","600");
+   el.setAttribute("fill","#244474");
+   svg.append(el);
+   if(el.getComputedTextLength()>limit){
+     el.setAttribute("lengthAdjust","spacingAndGlyphs");
+     el.setAttribute("textLength",limit);
+   }
+   return el;
+ }
+ caption(xTitle,(left+right)/2,H-12,14,right-left);
+ caption(yTitle,11,(top+bottom)/2,14,bottom-top,-90);
+ // Busca franjas continuas del mismo signo con espacio para la etiqueta completa.
+ const px=(X(1)-X(0))/(points.length-1);
+ for(const p of current.parts){
+ if(p.area===0)continue;
+ const partAmount=format(p.area*units.factor)+units.suffix;
+ const tag=caption(partAmount,0,0,17,Infinity);
+ const natural=tag.getComputedTextLength();
+ const lo=at(p.a),hi=at(p.b);
+ const first=Math.ceil((p.a-a)/range*1200),last=Math.floor((p.b-a)/range*1200);
+ let best=null;
+ const side=p.total<0?-1:1;
+   for(let height=17;height<=bottom-top;height+=3){
+     let start=first;
+     for(let i=first;i<=last+1;i++){
+       if(i<=last&&side*(base-Y(points[i]))>=height)continue;
+       const width=(i-start-1)*px;
+       if(width>8){
+         const size=Math.min(17,(width-6)*17/Math.max(1,natural),(height-5)*.8);
+         const score=size*Math.sqrt(width*height);
+         if(!best||score>best.score)best={score,size,x:X((start+i-1)/2/(points.length-1)),y:base-side*height/2};
+       }
+       start=i+1;
+     }
+   }
+ const size=best?Math.max(11,best.size):11;
+ const labelWidth=Math.min(natural*size/17,Math.max(1,hi-lo-3));
+ const cx=Math.max(lo+labelWidth/2,Math.min(hi-labelWidth/2,best?.x??(lo+hi)/2));
+ tag.setAttribute("transform","translate("+cx+" "+(best?.y??base-side*11)+")");
+ tag.setAttribute("font-size",size);
+ tag.setAttribute("textLength",labelWidth);
+ tag.setAttribute("lengthAdjust","spacingAndGlyphs");
+ tag.setAttribute("fill",side<0?"#922032":"#0d398e");
+ tag.setAttribute("stroke",side<0?"#fff0ef":"#eaf4ff");
+ tag.setAttribute("stroke-width","3");
+ tag.setAttribute("stroke-linejoin","round");
+ tag.setAttribute("paint-order","stroke");
+ }
+ const marker=document.createElementNS(svg.namespaceURI,"g");
+ marker.innerHTML='<line stroke="#172c53" stroke-width="1.5" stroke-dasharray="4 3"/><circle r="5.5" fill="#172c53" stroke="white" stroke-width="2"/>';
+ svg.append(marker);
+ current.plot={at,Y,base,marker};
+ $("probe").hidden=false;
+ selectX(current.x);
+}
+function selectX(x){
+ if(!current?.plot)return;
+ const {a,b,n,parts,f,plot,units:u}=current;
+ const {at,Y,base,marker}=plot;
+ const y=f(x);
+ if(!Number.isFinite(y))return;
+ const part=parts.find(p=>x<=p.b)||parts.at(-1);
+ let value=0;
+ if(x===b)value=current.total;
+ else if(x===part.b)value=part.before+part.total;
+ else if(x>a)value=part.before+simpson(f,part.a,x,n).total;
+ current.x=x;
+ const [guide,dot]=marker.children;
+ guide.setAttribute("x1",at(x));guide.setAttribute("x2",at(x));
+ guide.setAttribute("y1",base);guide.setAttribute("y2",Y(y));
+ dot.setAttribute("cx",at(x));dot.setAttribute("cy",Y(y));
+ $("position").value=String(+x.toPrecision(12)).replace(".",",");
+ $("position").setCustomValidity("");
+ $("positionUnit").textContent=u.x;
+ $("slider").value=10000*(x-a)/(b-a);
+ $("slider").setAttribute("aria-valuetext",format(x)+" "+u.x);
+ $("ordinate").textContent="f(x) = "+format(y)+" "+u.y;
+ $("partial").textContent="Integral de "+format(a)+" a "+format(x)+" ≈ "+format(value*u.factor)+u.suffix;
+}
+function moveTo(t){
+ if(!current)return;
+ const {a,b}=current;
+ selectX(t<=0?a:t>=1?b:a+(b-a)*t);
+}
+$("slider").oninput=e=>moveTo(e.target.value/10000);
+function locate(e){
+ if(!current?.plot)return;
+ const {a,b,plot:{at}}=current;
+ const x=e.clientX-$("graph").getBoundingClientRect().left;
+ moveTo((x-at(a))/(at(b)-at(a)));
+}
+$("graph").onpointerdown=e=>{
+ if(!current||e.button!==0)return;
+ $("graph").setPointerCapture(e.pointerId);
+ locate(e);
+};
+$("graph").onpointermove=e=>{
+ if($("graph").hasPointerCapture(e.pointerId))locate(e);
+};
+$("position").oninput=e=>e.target.setCustomValidity("");
+$("position").onchange=e=>{
+ if(!current)return;
+ const field=e.target;
+ try{
+   const x=parse(field.value,false)();
+   if(!(x>=current.a&&x<=current.b))fail("Fuera del intervalo");
+   selectX(x);
+ }catch{
+   field.setCustomValidity("Escribe una abscisa entre "+format(current.a)+" y "+format(current.b)+".");
+   field.reportValidity();
+ }
+};
+$("position").onkeydown=e=>{
+ if(e.key==="Enter")e.target.onchange(e);
+};
+function clearResult(){
+ $("probe").hidden=true;
+ $("unitName").textContent="";
+ $("steps").hidden=$("jump").hidden=true;
+ current=null;$("graph").replaceChildren();$("graph").removeAttribute("aria-label");
+ $("area").textContent=$("signed").textContent="—";$("error").textContent="";
+}
+function calculate(){
+ clearResult();
+ try{
+   const expr=$("fx").value;
+   current=integrate(parse(expr),parse($("a").value,false)(),parse($("b").value,false)(),Number($("n").value));
+   current.description="Área entre "+expr+" y el eje X desde "+current.a+" hasta "+current.b;
+   explain(expr);
+ }catch(err){clearResult();$("error").textContent=err.message}
+}
+const form=document.querySelector("form");
+form.oninput=e=>{
+ if(e.target===$("ux")||e.target===$("uy"))applyUnits();
+ else clearResult();
+};
+form.onsubmit=e=>{e.preventDefault();calculate()};
+form.onreset=()=>setTimeout(calculate,0);
+$("examples").onchange=e=>{
+ const s=e.target;
+ if(!s.selectedIndex)return calculate();
+ $("fx").value=s.value;
+ [$("a").value,$("b").value]=[[0,5],[0,3],[0,"2pi"],[-2,2],[-3,3]][s.selectedIndex-1];
+ $("n").value=100;s.selectedIndex=0;calculate();
+};
+new ResizeObserver(draw).observe($("plot"));
+calculate();
+</script>
+</html>
