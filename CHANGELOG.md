@@ -1,5 +1,10 @@
 # Historial de Integra
 
+## 1.2
+
+- Los ejes muestran el nombre completo y el símbolo de cada unidad reconocida.
+- El marcador muestra el área parcial y la integral acumulada desde el límite inferior hasta la abscisa seleccionada.
+
 ## 1.1 · 31 de diciembre de 2026
 
 ### Gráfica interactiva

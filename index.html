@@ -47,6 +47,9 @@ article>.row{flex-wrap:wrap}
 #probe input{width:98px;height:34px;margin:0;padding:5px;font-size:14px}
 #probe input[type=range]{width:100%;height:22px;padding:0;cursor:pointer;accent-color:#2055cc;margin-top:6px}
 #probe output{font-weight:600;color:#183e84;overflow-wrap:anywhere}
+#partialResults{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(150px,100%),1fr));gap:10px;border-top:1px solid #dce4ef;padding-top:10px;margin-top:8px;color:#51627c}
+#partialResults output{display:block;font-size:18px;margin-top:3px;font-variant-numeric:tabular-nums}
+#partialInterval{margin-top:5px;font-size:13px}
 #regions{margin-top:16px}
 #regions p{font-size:14px;margin:5px 0}
 #regions select{margin-top:6px}
@@ -80,7 +83,7 @@ td:nth-child(4){color:#154fd1;font-weight:600}
 button:disabled{opacity:.45;cursor:default}
 a{color:#184ebf;font-size:14px;text-underline-offset:3px}
 </style>
-<header><nav><div class="brand"><span class="logo">∫</span>Integra<span class="version">1.1</span></div>
+<header><nav><div class="brand"><span class="logo">∫</span>Integra<span class="version">1.2</span></div>
 <button class="plain" onclick="document.querySelector('dialog').showModal()"><svg class="icon" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M9 9a3 3 0 1 1 4 3q-1 .4-1 2M12 17v.1"/></svg>Guía de uso</button></nav></header>
 <main>
 <h1>Integración numérica. Método de Simpson.</h1>
@@ -113,9 +116,14 @@ a{color:#184ebf;font-size:14px;text-underline-offset:3px}
 <div>Integral con signo<strong id="signed"></strong></div>
 </div>
 <div id="probe" hidden>
-<div class="row"><label>x = <input id="position" aria-label="Abscisa seleccionada" maxlength="40"><span id="positionUnit"></span></label><span id="ordinate"></span><output id="partial"></output></div>
+<div class="row"><label>x = <input id="position" aria-label="Abscisa seleccionada" maxlength="40"><span id="positionUnit"></span></label><span id="ordinate"></span></div>
 <input type="range" min="0" max="10000" step="1" id="slider" aria-label="Mover el punto de integración">
-<small id="hint">Pulsa o arrastra sobre la gráfica para ver la integral con signo desde a hasta x.</small>
+<p id="partialInterval"></p>
+<div id="partialResults">
+<div>Área parcial<output id="partialArea" aria-label="Área parcial"></output></div>
+<div>Integral acumulada<output id="partial" aria-label="Integral acumulada con signo"></output></div>
+</div>
+<small id="hint">Pulsa o arrastra sobre la gráfica para cambiar el extremo del intervalo.</small>
 </div>
 <a id="jump" href="#steps">Ver cálculo paso a paso y tabla ↓</a>
 </article>
@@ -155,7 +163,7 @@ a{color:#184ebf;font-size:14px;text-underline-offset:3px}
 <p>Escribe una función continua en el intervalo. Puedes usar <code>+ − * / ^</code>, paréntesis, <code>pi</code>, <code>e</code> y decimales con punto o coma. Por ejemplo, <code>2x^2 + 3x - 1</code>.</p>
 <p>Funciones disponibles en radianes para los ángulos: <code>sen, sin, cos, tan, sqrt, abs, exp, ln, log</code>. Usa <code>ln</code> para el logaritmo natural y <code>log</code> para base 10. Los límites admiten expresiones como <code>pi/2</code>.</p>
 <p>El azul indica valores positivos y el rojo, negativos. Cada etiqueta indica el área geométrica del recinto. La integral con signo resta las áreas rojas. Los cortes se buscan numéricamente y se aplican n subintervalos por recinto.</p>
-<p>Pulsa en la gráfica, arrastra el punto, usa el deslizador o escribe una abscisa y pulsa Intro. La integral acumulada comienza en el límite inferior. Para consultar la tabla de cada recinto, elígelo en el desarrollo paso a paso.</p>
+<p>Pulsa en la gráfica, arrastra el punto, usa el deslizador o escribe una abscisa y pulsa Intro. Desde el límite inferior hasta ese punto, el área parcial suma las zonas azules y rojas. La integral acumulada suma las azules y resta las rojas. Para consultar la tabla de cada recinto, elígelo en el desarrollo paso a paso.</p>
 <p>Simpson aproxima la curva por parábolas en pares de subintervalos. Duplica n y compara resultados para comprobar la estabilidad. Evita discontinuidades y polos, que pueden pasar inadvertidos entre muestras.</p></dialog>
 <script>
 "use strict";
@@ -256,6 +264,7 @@ function integrate(f,a,b,n){
  for(let i=1;i<cuts.length;i++){
    const part=simpson(sample,cuts[i-1],cuts[i],n);
    part.before=total;
+   part.areaBefore=area;
    total+=part.total;
    area+=part.area;
    parts.push(part);
@@ -463,7 +472,11 @@ function draw(){
  }
  svg.innerHTML=html;
  const units=productUnits($("ux").value,$("uy").value);
- const axisTitle=(name,symbol)=>name+(symbol?" ["+symbol+"]":"");
+ function axisTitle(name,symbol){
+   if(!symbol)return name;
+   const fullName=aliases.get(symbol)?.name;
+   return name+" · "+(fullName?fullName+" ("+symbol+")":symbol);
+ }
  const xTitle=axisTitle("x",units.x),yTitle=axisTitle("f(x)",units.y);
  const amount=$("area").textContent;
  svg.setAttribute("aria-label",current.description+". Ejes "+xTitle+" y "+yTitle+". Área total "+amount);
@@ -537,10 +550,16 @@ function selectX(x){
  const y=f(x);
  if(!Number.isFinite(y))return;
  const part=parts.find(p=>x<=p.b)||parts.at(-1);
- let value=0;
- if(x===b)value=current.total;
- else if(x===part.b)value=part.before+part.total;
- else if(x>a)value=part.before+simpson(f,part.a,x,n).total;
+ let value=0,partialArea=0;
+ if(x===b){
+   value=current.total;
+   partialArea=current.area;
+ }else if(x>a){
+   const segment=x===part.b?part:simpson(f,part.a,x,n);
+   value=part.before+segment.total;
+   partialArea=part.areaBefore+segment.area;
+   if(Math.abs(value)<8*Number.EPSILON*partialArea)value=0;
+ }
  current.x=x;
  const [guide,dot]=marker.children;
  guide.setAttribute("x1",at(x));guide.setAttribute("x2",at(x));
@@ -552,7 +571,10 @@ function selectX(x){
  $("slider").value=10000*(x-a)/(b-a);
  $("slider").setAttribute("aria-valuetext",format(x)+" "+u.x);
  $("ordinate").textContent="f(x) = "+format(y)+" "+u.y;
- $("partial").textContent="Integral de "+format(a)+" a "+format(x)+" ≈ "+format(value*u.factor)+u.suffix;
+ const xUnit=u.x?" "+u.x:"";
+ $("partialInterval").textContent="Desde "+format(a)+xUnit+" hasta "+format(x)+xUnit;
+ $("partialArea").textContent=format(partialArea*u.factor)+u.suffix;
+ $("partial").textContent=format(value*u.factor)+u.suffix;
 }
 function moveTo(t){
  if(!current)return;

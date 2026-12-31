@@ -1,4 +1,4 @@
-# Integra 1.1
+# Integra 1.2
 
 [**Abrir Integra en el navegador**](https://josemiguellezana.github.io/Integra-web/) · [Historial de versiones](CHANGELOG.md)
 
@@ -9,7 +9,7 @@ Integra aproxima integrales definidas mediante la **regla de Simpson 1/3 compues
 1. Escribe `x` en **Función f(x)**, elige los límites `-1` y `1` y deja las unidades vacías.
 2. Introduce `4` subintervalos por recinto y pulsa **Calcular área**.
 3. Observa los dos recintos. El rojo, bajo el eje, tiene área 0,5. El azul, sobre el eje, también tiene área 0,5. El **área total es 1** y la **integral con signo es 0**.
-4. Escribe `0` en el campo de la abscisa bajo la gráfica y pulsa Intro. La integral acumulada desde −1 hasta 0 vale **−0,5**. Desplaza el punto hasta 1 para ver cómo vuelve a cero.
+4. Escribe `0` en el campo de la abscisa bajo la gráfica y pulsa Intro. Desde −1 hasta 0, el área parcial vale **0,5** y la integral acumulada vale **−0,5**. Al mover el punto hasta 1, el área parcial aumenta a **1** y la integral vuelve a **0**.
 
 También puedes pulsar directamente en la gráfica, arrastrar el punto o usar el deslizador.
 
